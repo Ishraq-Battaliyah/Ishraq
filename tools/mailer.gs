@@ -10,6 +10,7 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (d.secret !== SECRET) return out({ ok: false, error: 'auth' });
+    if (d.ping) return out({ ok: true, ping: true });
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.to || '')) return out({ ok: false, error: 'bad address' });
     // المرفق اختياري: الشهادات بملف PDF، ورسائل القبول والاعتذار بلا مرفق
     const attachments = d.pdf ? [Utilities.newBlob(Utilities.base64Decode(d.pdf), 'application/pdf', d.filename || 'certificate.pdf')] : [];

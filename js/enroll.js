@@ -395,7 +395,7 @@ const Enroll = (() => {
     try { res = await fetch(m.url, { method: 'POST', body: JSON.stringify({ secret: m.secret, to, subject, body, senderName: m.name || '' }) }); }
     catch { throw new Error(NET_HELP); }
     let j = null; try { j = await res.json(); } catch { /* ignore */ }
-    if (!j?.ok) throw new Error(j?.error === 'auth' ? 'السر غير مطابق للسكربت' : (j?.error || 'تعذّر الإرسال (حدّث سكربت البريد ليدعم الرسائل بلا مرفق)'));
+    if (!j?.ok) throw new Error(j?.error === 'auth' ? 'السر غير مطابق للسكربت' : /Argument cannot be null|الوسيطة خالية/i.test(j?.error || '') ? 'نسخة سكربت البريد المنشورة قديمة وتتطلب مرفقاً؛ الصق الكود الحالي من tools/mailer.gs وانشره كنسخة جديدة، أو اضبط «سكربت معلومات الدخول»' : (j?.error || 'تعذّر الإرسال (حدّث سكربت البريد ليدعم الرسائل بلا مرفق)'));
   }
 
   const DEFAULT_MAIL = {

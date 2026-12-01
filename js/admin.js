@@ -973,7 +973,7 @@ const Admin = (() => {
     const isMail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(e || '').trim());
     const withMail = mentors.filter(m => isMail(m.email)), without = mentors.filter(m => !withMail.includes(m));
     if (!withMail.length) return toast('لا يوجد بريد مسجل لأي منهم', 'error');
-    const mailer = Enroll.mailer() || loginMailer();
+    const mailer = loginMailer() || Enroll.mailer();  // سكربت معلومات الدخول لا يتطلب مرفقاً، فهو الأنسب للتذكير؛ وسكربت الشهادات القديم يفشل بلا مرفق
     const subject = `تذكير — ${sessionName(n)} | برنامج إشراق`;
     openModal({
       title: `<i class="fa-regular fa-envelope"></i> تذكير من لم ينجز ${sessionName(n)}`, size: 'lg',
