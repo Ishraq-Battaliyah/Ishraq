@@ -99,8 +99,8 @@ const Portal = (() => {
     Bands.SESSIONS.map(n => Bands.status(me, n)).forEach(st => {
       if (!st || st.added || st.notStarted) return;
       if (st.week === 1) {
-        out.push(`<div class="band-alert band-1"><i class="fa-solid fa-rocket"></i><div><b>${st.n === 1 ? 'تم إطلاق الدفعة رسمياً، سارع بتحديد مواعيد الجلسات' : `بدأت هذا الأسبوع فترة إضافة موعد ${sessionName(st.n)}`}</b>
-          <p>أضف موعد ${sessionName(st.n)} خلال هذا الأسبوع ليحجزه المستفيد.</p></div></div>`);
+        out.push(`<div class="band-alert band-1"><i class="fa-solid fa-rocket"></i><div><b>${st.n === 1 ? 'يسعدنا إبلاغك بإطلاق الدفعة رسمياً' : `بدأت هذا الأسبوع فترة إضافة موعد ${sessionName(st.n)}`}</b>
+          <p>يسعدنا أن تتفضّل بإضافة موعد ${sessionName(st.n)} خلال هذا الأسبوع ليتمكن المستفيد من حجزه، شاكرين لك تعاونك.</p></div></div>`);
       } else {
         out.push(`<div class="band-alert ${st.level.cls}"><i class="fa-solid ${st.level.icon}"></i><div><b>${sessionName(st.n)} — الأسبوع ${st.week} من فترتها</b><p>${Bands.mentorAlertText(st)}</p></div>
           <button class="btn sm" data-add-slot-alert="${esc(st.n)}"><i class="fa-solid fa-plus"></i> إضافة الموعد</button></div>`);
@@ -411,11 +411,11 @@ const Portal = (() => {
 
   function cancelText(kind, b) {
     const who = kind === 'mentor' ? 'المرشد' : 'المستفيد';
-    return `عزيزي ${partyWord(kind)} الجلسة الإرشادية في إشراق، نأسف لإبلاغك بأن ${who} ألغى موعد ${Data.bookingName(b)} المقرر في "${whenOf(b)}"${b.cancelReason ? ` (السبب: ${b.cancelReason})` : ''}. يمكنك الدخول للمنصة لاختيار موعد آخر أو اقتراح موعد مناسب: ${siteLink()}`;
+    return `عزيزي ${partyWord(kind)} الجلسة الإرشادية في إشراق، نأسف لإبلاغك بأن ${who} اضطر إلى إلغاء موعد ${Data.bookingName(b)} المقرر في "${whenOf(b)}"${b.cancelReason ? ` (السبب: ${b.cancelReason})` : ''}. ويسعدنا أن تتفضّل بالدخول إلى المنصة لاختيار موعد آخر أو اقتراح موعد مناسب لك: ${siteLink()}`;
   }
 
   function proposalText(kind, b, p) {
-    return `عزيزي ${partyWord(kind)} الجلسة الإرشادية في إشراق، أقترح تعديل موعد ${Data.bookingName(b)} من "${whenOf(b)}" إلى "${whenOf(p)}". فضلاً ادخل المنصة للموافقة على الموعد البديل أو اقتراح موعد أنسب: ${siteLink()}`;
+    return `عزيزي ${partyWord(kind)} الجلسة الإرشادية في إشراق، أودّ اقتراح تعديل موعد ${Data.bookingName(b)} من "${whenOf(b)}" إلى "${whenOf(p)}". ويسعدني أن تتفضّل بالدخول إلى المنصة للموافقة على الموعد البديل أو اقتراح موعد أنسب لك: ${siteLink()}`;
   }
 
   function waDialog(title, msg, kind, other, text) {
@@ -453,7 +453,7 @@ const Portal = (() => {
         toast('تم تأكيد الطرفين — الجلسة منجزة');
       } else {
         Store.update(`bookings/${id}`, upd);
-        other && Data.notify(other.id, `أكّد ${myRole} ${me.name} إنجاز ${Data.bookingName(b)}، فضلاً أكّد الإنجاز من صفحتك`, { icon: 'fa-circle-check' });
+        other && Data.notify(other.id, `أكّد ${myRole} ${me.name} إنجاز ${Data.bookingName(b)}، ويسعدنا أن تتفضّل بتأكيد الإنجاز من صفحتك`, { icon: 'fa-circle-check' });
         toast(`تم تسجيل تأكيدك — بانتظار تأكيد ${otherRole}`);
       }
       return;
@@ -532,7 +532,7 @@ const Portal = (() => {
             }
             if (prop.date === cur.date && prop.start === cur.start && prop.end === cur.end) { toast('اختر موعداً مختلفاً عن الموعد الحالي', 'error'); return false; }
             Store.update(`bookings/${b.id}`, { proposal: prop });
-            other && Data.notify(other.id, `اقترح ${kind === 'mentor' ? 'المرشد' : 'المستفيد'} ${me.name} تعديل موعد ${Data.bookingName(b)} إلى ${fmtSlot(prop)}، ادخل المنصة للموافقة أو الرفض`, { icon: 'fa-clock-rotate-left' });
+            other && Data.notify(other.id, `اقترح ${kind === 'mentor' ? 'المرشد' : 'المستفيد'} ${me.name} تعديل موعد ${Data.bookingName(b)} إلى ${fmtSlot(prop)}، ويسعدنا أن تتفضّل بالدخول إلى المنصة للموافقة أو الاعتذار`, { icon: 'fa-clock-rotate-left' });
             setTimeout(() => waDialog('تم إرسال الاقتراح', `الموعد البديل المقترح: <b>${fmtSlot(prop)}</b><br>الجلسة بانتظار موافقة ${kind === 'mentor' ? 'المستفيد' : 'المرشد'}.`, kind, other, proposalText(kind, cur, prop)), 220);
           }
         },
@@ -619,7 +619,7 @@ const Portal = (() => {
             if (!w) return false;
             if (Data.activeBooking(me.id, session)) { toast('هذه الجلسة مجدولة مسبقاً', 'error'); return false; }
             Store.push('wishes', { menteeId: me.id, mentorId: mentor.id, session, ...w, status: 'open', ts: Date.now() });
-            Data.notify(mentor.id, `اقترح المستفيد ${me.name} موعداً لـ${sessionName(session)}: ${fmtSlot(w)} (${MODES[w.mode]})، ادخل المنصة للموافقة عليه`, { icon: 'fa-calendar-day' });
+            Data.notify(mentor.id, `اقترح المستفيد ${me.name} موعداً لـ${sessionName(session)}: ${fmtSlot(w)} (${MODES[w.mode]})، ويسعدنا أن تتفضّل بالدخول إلى المنصة للنظر فيه والموافقة عليه`, { icon: 'fa-calendar-day' });
             toast('تم إرسال الاقتراح للمرشد');
           }
         },
@@ -656,7 +656,7 @@ const Portal = (() => {
             // تسجيل العلاقة يسمح بتبادل الإشعارات مع المرشد
             Store.set(`extraPairs/${me.id}_${mentor.id}`, true);
             Store.push('wishes', { menteeId: me.id, mentorId: mentor.id, extra: true, ...w, status: 'open', ts: Date.now() });
-            Data.notify(mentor.id, `اقترح المستفيد ${me.name} موعداً لجلسة إضافية: ${fmtSlot(w)} (${MODES[w.mode]})، ادخل المنصة للموافقة عليه`, { icon: 'fa-calendar-day' });
+            Data.notify(mentor.id, `اقترح المستفيد ${me.name} موعداً لجلسة إضافية: ${fmtSlot(w)} (${MODES[w.mode]})، ويسعدنا أن تتفضّل بالدخول إلى المنصة للنظر فيه والموافقة عليه`, { icon: 'fa-calendar-day' });
             toast('تم إرسال الاقتراح للمرشد');
           }
         },
