@@ -974,19 +974,31 @@ const Admin = (() => {
     const withMail = mentors.filter(m => isMail(m.email)), without = mentors.filter(m => !withMail.includes(m));
     if (!withMail.length) return toast('لا يوجد بريد مسجل لأي منهم', 'error');
     const mailer = loginMailer() || Enroll.mailer();  // سكربت معلومات الدخول لا يتطلب مرفقاً، فهو الأنسب للتذكير؛ وسكربت الشهادات القديم يفشل بلا مرفق
-    const subject = `تذكير — ${sessionName(n)} | برنامج إشراق`;
+    const defSubject = `تذكير — ${sessionName(n)} | برنامج إشراق`;
+    // النص الافتراضي: إن اتّحد نص المرشدين نعرضه كاملاً، وإلا فنص أول مرشد؛ وما لم يُعدَّل يبقى لكل مرشد نصّه المناسب لنطاقه
+    const generic = m => remindBody(m, n).split(m.name).join('{name}');
+    const defBody = generic(withMail[0]), uniform = withMail.every(m => generic(m) === defBody);
+    const fillName = (t, m) => String(t).replace(/\{name\}/g, m ? m.name : 'زميلنا المرشد');
     openModal({
       title: `<i class="fa-regular fa-envelope"></i> تذكير من لم ينجز ${sessionName(n)}`, size: 'lg',
       body: `<div class="mail-rcpt">${withMail.map(m => `<span class="chip">${esc(m.name)} <small dir="ltr">${esc(m.email)}</small></span>`).join('')}</div>
         ${without.length ? `<p class="warn-note small">بلا بريد مسجل ولن تصلهم الرسالة: ${without.map(m => esc(m.name)).join('، ')}</p>` : ''}
         ${mailer ? '' : '<p class="warn-note small">لم يُعدّ سكربت البريد المباشر، فسيُفتح تطبيق البريد برسالة واحدة لكل المرشدين (نسخة مخفية BCC).</p>'}
-        <p class="muted small">تُرسل لكل مرشد رسالة مستقلة بنص التذكير المناسب لنطاقه، ويصله أيضاً تنبيه في صفحته.</p><div class="mail-progress muted small"></div>`,
+        <form class="form-grid one" onsubmit="return false">
+          <div class="field"><label>عنوان الرسالة</label><input name="subject" value="${esc(defSubject)}"></div>
+          <div class="field"><label>نص الرسالة (يمكنك تعديلها قبل الإرسال)</label><textarea name="body" rows="9">${esc(defBody)}</textarea>
+            <small class="hint">تُرسل لكل مرشد رسالة مستقلة، و<code>{name}</code> يُستبدل باسمه. ${uniform ? '' : 'نص التذكير يختلف حسب نطاق كل مرشد؛ إن تركته كما هو أُرسل لكل مرشد نصّه المناسب، وإن عدّلته أُرسل النص المعدّل للجميع. '}ويصله أيضاً تنبيه بالنص نفسه في صفحته.</small></div>
+        </form><div class="mail-progress muted small"></div>`,
       actions: [{
         label: `<i class="fa-solid fa-paper-plane"></i> إرسال إلى ${withMail.length}`, cls: 'primary', onClick: async mm => {
-          const prog = $('.mail-progress', mm.body), btn = $('[data-act="0"]', mm.el);
-          const note = m => { const st = Bands.matrix(m, n); Data.notify(m.id, remindBody(m, n), { icon: 'fa-bell', kind: 'reminder', session: n, ...(st?.level ? { band: st.level.k, week: st.week } : {}) }); };
+          const prog = $('.mail-progress', mm.body), btn = $('[data-act="0"]', mm.el), f = $('form', mm.body);
+          const subject = f.subject.value.trim(), bodyT = f.body.value.trim();
+          if (!subject || !bodyT) { toast('اكتب العنوان والنص', 'error'); return false; }
+          const edited = bodyT !== defBody.trim();
+          const textFor = m => edited ? fillName(bodyT, m) : remindBody(m, n);
+          const note = m => { const st = Bands.matrix(m, n); Data.notify(m.id, textFor(m), { icon: 'fa-bell', kind: 'reminder', session: n, ...(st?.level ? { band: st.level.k, week: st.week } : {}) }); };
           if (!mailer) {
-            const body = `السلام عليكم،\nنذكّركم بإنجاز ${sessionName(n)} مع المستفيد وتسجيلها في المنصة.\n\nمع التحية، برنامج إشراق`;
+            const body = edited || uniform ? fillName(bodyT, null) : `السلام عليكم،\nنذكّركم بإنجاز ${sessionName(n)} مع المستفيد وتسجيلها في المنصة.\n\nمع التحية، برنامج إشراق`;
             window.open(`mailto:?bcc=${encodeURIComponent(withMail.map(m => m.email.trim()).join(','))}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
             withMail.forEach(note); Security.log('تذكير بالبريد لمن لم ينجز الجلسة', sessionName(n), `${withMail.length} مرشد`);
             return;
@@ -996,7 +1008,7 @@ const Admin = (() => {
           try { await Enroll.ping(mailer); } catch (e) { prog.innerHTML = `<span class="err-hint">${esc(e.message)}</span>`; btn.disabled = false; return false; }
           for (const [i, m] of withMail.entries()) {
             prog.textContent = `جارٍ الإرسال ${i + 1} من ${withMail.length}...`;
-            try { await Enroll.sendDirect(m.email.trim(), subject, remindBody(m, n), mailer); note(m); ok++; } catch (e) { fail.push(`${m.name}: ${e.message || e}`); }
+            try { await Enroll.sendDirect(m.email.trim(), subject, textFor(m), mailer); note(m); ok++; } catch (e) { fail.push(`${m.name}: ${e.message || e}`); }
           }
           Security.log('تذكير بالبريد لمن لم ينجز الجلسة', sessionName(n), `${ok} مرشد`);
           if (fail.length) { prog.innerHTML = `<span class="err-hint">أُرسلت ${ok}، وتعذّر ${fail.length}:<br>${fail.map(esc).join('<br>')}</span>`; toast(`أُرسلت ${ok} وتعذّر ${fail.length}`, 'error'); btn.disabled = false; return false; }
@@ -1017,7 +1029,8 @@ const Admin = (() => {
       title: `<i class="fa-solid fa-paper-plane"></i> تذكير ${esc(m.name)} — ${sessionName(n)}`, size: 'md',
       body: `<div class="band-tag ${st.level.cls}"><i class="fa-solid ${st.level.icon}"></i> ${st.level.name} · الأسبوع ${st.week} من فترة الجلسة</div>
         <p class="muted small">${st.level.action}</p>
-        <form><div class="field"><label>نص التذكير (يمكنك تعديله قبل الإرسال)</label><textarea name="text" rows="7">${esc(Bands.reminderText(m, st))}</textarea></div></form>
+        <form onsubmit="return false"><div class="field"><label>عنوان الرسالة (للبريد)</label><input name="subject" value="${esc(`تذكير — ${sessionName(n)} | برنامج إشراق`)}"></div>
+          <div class="field"><label>نص التذكير (يمكنك تعديله قبل الإرسال)</label><textarea name="text" rows="7">${esc(Bands.reminderText(m, st))}</textarea></div></form>
         <div class="remind-share">
           <button class="btn wa" data-rs="wa" ${phone ? '' : 'disabled title="لا يوجد رقم واتساب"'}><i class="fa-brands fa-whatsapp"></i> واتساب</button>
           <button class="btn ghost" data-rs="mail" ${email ? '' : 'disabled title="لا يوجد بريد"'}><i class="fa-regular fa-envelope"></i> البريد الإلكتروني</button>
@@ -1025,7 +1038,7 @@ const Admin = (() => {
       onOpen: api => api.body.addEventListener('click', e => {
         const b = e.target.closest('[data-rs]'); if (!b) return;
         const text = $('[name=text]', api.body).value.trim();
-        const url = b.dataset.rs === 'wa' ? waLink(phone, text) : `mailto:${email}?subject=${encodeURIComponent(`تذكير — ${sessionName(n)} | برنامج إشراق`)}&body=${encodeURIComponent(text)}`;
+        const url = b.dataset.rs === 'wa' ? waLink(phone, text) : `mailto:${email}?subject=${encodeURIComponent($('[name=subject]', api.body).value.trim())}&body=${encodeURIComponent(text)}`;
         window.open(url, '_blank', 'noopener');
       }),
       actions: [
